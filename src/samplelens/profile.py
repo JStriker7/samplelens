@@ -34,9 +34,12 @@ def _text(value: object, name: str, *, optional: bool = False) -> str:
 
 
 def _number(value: object, name: str) -> float:
-    if type(value) not in (int, float) or not math.isfinite(value):
+    if type(value) not in (int, float) or not -math.inf < value < math.inf:
         raise InputError(f"{name} 必须是有限数字")
-    return float(value)
+    try:
+        return float(value)
+    except OverflowError as exc:
+        raise InputError(f"{name} 数字过大") from exc
 
 
 def _check_keys(table: dict, allowed: set[str]) -> None:
@@ -54,6 +57,8 @@ def parse_profile(text: str) -> Profile:
     period = _number(data.get("period_s"), "period_s")
     if not 0.000001 <= period <= 86400:
         raise InputError("period_s 应在 0.000001 到 86400 秒之间")
+    if round(period, 6) != period:
+        raise InputError("period_s 的精度不能高于微秒")
     table = data.get("channels")
     if not isinstance(table, dict) or not 1 <= len(table) <= 16:
         raise InputError("请定义 1 到 16 个 [channels.列名] 配置")
