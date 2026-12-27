@@ -1,0 +1,21 @@
+# Synthetic one-hour bench log, with a sample every 30 seconds.
+time_column = "timestamp"
+period_s = 30
+
+[channels.temp]
+label = "空气温度"
+unit = "°C"
+low = 18
+high = 30
+
+[channels.rh]
+label = "相对湿度"
+unit = "%"
+low = 35
+high = 75
+
+[channels.lux]
+label = "光照强度"
+unit = "lx"
+low = 0
+high = 900
