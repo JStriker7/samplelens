@@ -1,0 +1,66 @@
+name: Test and package
+on:
+  push:
+  pull_request:
+permissions:
+  contents: read
+env:
+  PYTHONUTF8: "1"
+jobs:
+  verify:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            python: "3.11"
+          - os: windows-latest
+            python: "3.13"
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: ${{ matrix.python }}
+      - uses: astral-sh/setup-uv@v7
+        with:
+          version: "0.13.16"
+      - run: uv sync --locked --python ${{ matrix.python }}
+      - run: uv run --no-sync --python ${{ matrix.python }} ruff check .
+      - run: uv run --no-sync --python ${{ matrix.python }} ruff format --check .
+      - run: uv run --no-sync --python ${{ matrix.python }} pytest -q --cov=samplelens --cov-branch --cov-report=term-missing
+  package:
+    needs: verify
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+      - uses: astral-sh/setup-uv@v7
+        with:
+          version: "0.13.16"
+      - run: uv build
+      - name: Install the wheel in a fresh environment and verify the demo
+        run: |
+          test -s dist/*.tar.gz
+          uv venv "$RUNNER_TEMP/demo-env" --python 3.13
+          bin="$RUNNER_TEMP/demo-env/bin"
+          uv pip install --python "$bin/python" dist/*.whl
+          "$bin/samplelens" examples/bench.csv -p examples/bench.toml -o out/demo
+          test -s out/demo/index.html
+          "$bin/python" -c "import json; d=json.load(open('out/demo/audit.json')); assert (d['missed'], len(d['issues'])) == (6, 13)"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: samplelens-distributions
+          if-no-files-found: error
+          path: |
+            dist/*.whl
+            dist/*.tar.gz
+            out/demo/
