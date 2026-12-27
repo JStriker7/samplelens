@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<title>{{ data.source }} · SampleLens 采样巡检</title>
+<style>{% include "style.css" %}</style>
+</head>
+<body>
+<header>
+  <div class="wrap bar">
+    <div class="brand"><svg viewBox="0 0 36 36" width="34" height="34" aria-hidden="true"><rect width="36" height="36" rx="10" fill="#006454"/><path d="M7 19h5l3-10 5 18 3-10h6" fill="none" stroke="#adf4cd" stroke-linejoin="round" stroke-width="2.8"/></svg>SampleLens</div>
+    <span class="subtitle">采样巡检</span>
+    <span class="local">离线视图</span>
+    <button id="print">打印 / PDF</button>
+  </div>
+</header>
+<main class="wrap">
+  <noscript>请启用 JavaScript 查看交互图。也可直接查阅同目录下的 issues.csv 和 samples.csv。</noscript>
+  <section class="heading">
+    <div><h1>{{ data.source }}</h1><div id="period"></div></div>
+    <div class="status {% if data.issues %}warn{% endif %}">{{ '发现异常，建议复核' if data.issues else '未发现异常' }}</div>
+  </section>
+  <section class="metrics card" aria-label="采样概览">
+    <div><span>原始记录</span><strong>{{ data.rows }}</strong><small>行</small></div>
+    <div><span>唯一采样时刻</span><strong>{{ data.points|length }}</strong><small>个</small></div>
+    <div><span>预计漏采</span><strong>{{ data.missed }}</strong><small>次</small></div>
+    <div><span>异常事件</span><strong class="{{ 'accent' if data.issues else '' }}">{{ data.issues|length }}</strong><small>条</small><svg id="rug" aria-hidden="true" viewBox="0 0 106 26"></svg></div>
+  </section>
+  <div class="main-grid">
+    <section class="card plot" aria-label="通道趋势图">
+      <div class="row"><h2 id="title">读数趋势</h2><span id="bounds"></span></div>
+      <div class="row" id="summary"></div>
+      <div id="frame">
+        <svg id="chart" role="img" aria-label="采样时序，断采处不连线"></svg>
+        <div hidden id="tip"></div>
+      </div>
+      <div class="legend">
+        <span><i></i>有效读数</span><span><i class="dot"></i>异常读数</span>
+        <span><i class="gap"></i>采样中断</span>
+        <button hidden id="reset">取消定位</button>
+      </div>
+    </section>
+    <aside class="card">
+      <div class="row"><h2>采样通道</h2><span>有效率</span></div>
+      <div id="channels"></div>
+      <div class="note">有效率按唯一采样时刻计算，不含估计漏采。均值只使用有效读数。</div>
+    </aside>
+  </div>
+  <section class="card events">
+    <div class="row">
+      <h2>异常清单 <small id="total" aria-live="polite"></small></h2>
+      <div class="filters">
+        <select id="channel" aria-label="筛选通道"><option value="">全部通道</option><option value="*">时间轴</option></select>
+        <select id="code" aria-label="筛选异常类型"><option value="">全部类型</option></select>
+      </div>
+    </div>
+    <div class="scroll"><table>
+      <thead><tr><th>源行</th><th>时间</th><th>通道</th><th>类型</th><th>原值 / 间隔秒</th><th>说明</th><th>趋势图</th></tr></thead>
+      <tbody id="list"></tbody>
+    </table></div>
+    <div class="row pages"><small id="page"></small><button id="prev">上一页</button><button id="next">下一页</button></div>
+  </section>
+  <footer>SampleLens · 本地生成　 /　 源行从表头第 1 行计数。时间无效的记录不参与排序，重复时刻保留首条。估计漏采仅覆盖首末采样之间。</footer>
+</main>
+<script id="data" type="application/json">{{ data|tojson }}</script>
+<script>{% include "viewer.js" %}</script>
+</body>
+</html>
